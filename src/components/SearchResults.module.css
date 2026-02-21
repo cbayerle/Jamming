@@ -1,0 +1,7 @@
+.searchContainer {
+    display: flex;
+    flex-direction: column;
+    margin: 20px;
+    padding: 10px;
+    background-color: #000000;
+}

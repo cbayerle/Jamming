@@ -1,0 +1,10 @@
+.searchInput {
+    background-color: #000000;
+    color: #ffffff;
+    border: none;
+    border-bottom: 1px solid #ffffff;
+    margin: 25px;
+    padding: 10px;
+    font-size: 1.5em;
+    padding: 10px;
+}

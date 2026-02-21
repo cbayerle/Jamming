@@ -1,0 +1,14 @@
+.singleTrack {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    background-color: #000000;
+    color: #ffffff;
+    margin: 20px;
+    border-bottom: 1px solid #ffffff;
+}
+
+.addTrackButton {
+    background-color: inherit;
+    color: #ffffff;
+}
