@@ -7,13 +7,15 @@ import Tracklist from './components/Tracklist.jsx'
 import Listname from './components/Listname.jsx'
 import SaveToSpotify from './components/SaveToSpotifyButton.jsx';
 import SearchBar from './components/SearchBar.jsx';
+import Spotify from './util/Spotify.js';
 
 function App(props) {
   const [count, setCount] = useState(0)
   const [playlistName, setPlaylistName] = useState("");
   const [selectedTracks, setSelectedTracks] = useState([]);
+  const [searchResults, setSearchResults] = useState([]);
   // const [uris, setUris] = useState([]);
-  const searchResults = props.tracks;
+  // const searchResults = props.tracks;
   // let uris = [];
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -36,6 +38,10 @@ function App(props) {
 
   function saveSearchTerm(term) {
     setSearchTerm(term);
+  }
+
+  function searchSpotify() {
+    Spotify.search(searchTerm).then(setSearchResults);
   }
 
   function saveToSpotify() {
