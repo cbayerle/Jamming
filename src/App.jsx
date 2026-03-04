@@ -42,6 +42,7 @@ function App(props) {
 
   function searchSpotify() {
     Spotify.searchSpotify(searchTerm).then(setSearchResults);
+    console.log("Search results: ", searchResults);
   }
 
   function saveToSpotify() {

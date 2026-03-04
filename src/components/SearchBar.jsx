@@ -3,7 +3,6 @@ import styles from './SearchBar.module.css';
 // may need to prevent default for onChange
 function SearchBar(props) {
     function runSearch(event) {
-        event.preventDefault();
         props.searchSpotify();
     }
 
