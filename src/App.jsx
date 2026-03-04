@@ -41,7 +41,7 @@ function App(props) {
   }
 
   function searchSpotify() {
-    Spotify.search(searchTerm).then(setSearchResults);
+    Spotify.searchSpotify(searchTerm).then(setSearchResults);
   }
 
   function saveToSpotify() {
@@ -52,14 +52,14 @@ function App(props) {
     <>
       <div className="app">
         <div className="searchBarSection">
-          <SearchBar saveSearchTerm={saveSearchTerm} />
+          <SearchBar searchSpotify={searchSpotify} saveSearchTerm={saveSearchTerm} />
         </div>
         <div className="fullPanel">
           <div className="appSection">
             <div>
               <h2>Results</h2>
             </div>
-            <SearchResults searchResults={props.tracks} addTrack={addTrack} />
+            <SearchResults searchResults={searchResults} addTrack={addTrack} />
           </div>
           <div className="appSection">
             <Listname playlistName={playlistName} namePlaylist={namePlaylist}/>

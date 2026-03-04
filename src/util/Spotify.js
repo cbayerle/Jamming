@@ -1,63 +1,60 @@
 const clientId = '4c60782161f845c98f9ca21b0a0c2fdd';
-const redirectUri = 'http://127.0.0.1:8080'; // http://localhost:5173
+const redirectUri = 'https://localhost:5173/auth/callback'; // https://localhost:5173/
 
 const Spotify = {
     getAccessToken() {
-        const generateRandomString = (length) => {
+        /**
+         * Generates a random string for PKCE code verifier and challenge.
+         */
+        function generateRandomString(length) {
+        let text = '';
         const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        const values = crypto.getRandomValues(new Uint8Array(length));
-        return values.reduce((acc, x) => acc + possible[x % possible.length], "");
+
+        for (let i = 0; i < length; i++) {
+            text += possible.charAt(Math.floor(Math.random() * possible.length));
+        }
+        return text;
         }
 
-        const codeVerifier  = generateRandomString(64);
-
-        const sha256 = async (plain) => {
-        const encoder = new TextEncoder()
-        const data = encoder.encode(plain)
-        return window.crypto.subtle.digest('SHA-256', data)
-        }
-
-        const base64encode = (input) => {
-        return btoa(String.fromCharCode(...new Uint8Array(input)))
+        /**
+         * Generates a PKCE code challenge from a code verifier.
+         */
+        async function generateCodeChallenge(codeVerifier) {
+        const digest = await crypto.subtle.digest(
+            'SHA-256',
+            new TextEncoder().encode(codeVerifier)
+        );
+        return btoa(String.fromCharCode(...new Uint8Array(digest)))
             .replace(/=/g, '')
             .replace(/\+/g, '-')
             .replace(/\//g, '_');
         }
 
-        async function generateCodeChallengeFromVerifier(v) {
-        var hashed = await sha256(v);
-        var base64encoded = base64urlencode(hashed);
-        return base64encoded;
-        }
-
+        /**
+         * Redirects the user to Spotify for authorization.
+         */
+        function redirectToSpotifyAuth(clientId, redirectUri, codeChallenge) {
         const scope = 'user-read-private user-read-email';
-        const authUrl = new URL("https://accounts.spotify.com/authorize")
+        const authUrl = new URL('https://accounts.spotify.com/authorize');
 
-        // generated in the previous step
-        window.localStorage.setItem('code_verifier', codeVerifier);
-
-        const params =  {
-        response_type: 'code',
-        client_id: clientId,
-        scope,
-        code_challenge_method: 'S256',
-        code_challenge: codeChallenge,
-        redirect_uri: redirectUri,
-        }
+        const params = {
+            response_type: 'code',
+            client_id: clientId,
+            scope: scope,
+            redirect_uri: redirectUri,
+            code_challenge_method: 'S256',
+            code_challenge: codeChallenge,
+        };
 
         authUrl.search = new URLSearchParams(params).toString();
         window.location.href = authUrl.toString();
+        }
 
-        const urlParams = new URLSearchParams(window.location.search);
-        let code = urlParams.get('code');
-
-        const getToken = async code => {
-
-        // stored in the previous step
-        const codeVerifier = localStorage.getItem('code_verifier');
-
-        const url = "https://accounts.spotify.com/api/token";
-        const payload = {
+        /**
+         * Exchanges the authorization code for an access token.
+         */
+        async function getAccessToken(clientId, redirectUri, code, codeVerifier) {
+        const response = await fetch('https://accounts.spotify.com/api/token', {
             method: 'POST',
             headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -65,22 +62,33 @@ const Spotify = {
             body: new URLSearchParams({
             client_id: clientId,
             grant_type: 'authorization_code',
-            code,
+            code: code,
             redirect_uri: redirectUri,
             code_verifier: codeVerifier,
             }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch access token');
         }
 
-        const body = await fetch(url, payload);
-        const response = await body.json();
-
-        localStorage.setItem('access_token', response.access_token);
+        return response.json();
         }
 
-        const apiEndpoint = "https://api.spotify.com/v1/me";
+        // Example usage:
+        // 1. Generate code verifier and challenge
+        const codeVerifier = generateRandomString(64);
+        generateCodeChallenge(codeVerifier).then((codeChallenge) => {
+        // 2. Redirect to Spotify for authorization
+        redirectToSpotifyAuth('YOUR_CLIENT_ID', 'YOUR_REDIRECT_URI', codeChallenge);
+        });
+
+        // After redirect, extract the code from the URL and call:
+        // getAccessToken('YOUR_CLIENT_ID', 'YOUR_REDIRECT_URI', codeFromUrl, codeVerifier)
+        //   .then((data) => console.log('Access Token:', data.access_token));
+
     },
 
-// build endpoint with query and refactor this without try block and async
     searchSpotify (term) {
         const access_token = Spotify.getAccessToken();
         return fetch(`https://api.spotify.com/v1/search?type=track&q=${term}`, {
