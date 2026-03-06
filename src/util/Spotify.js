@@ -1,5 +1,5 @@
 let accessToken = localStorage.getItem("spotify_access_token") || '';
-let expiresIn = 0;
+let expiresAt = parseInt(localStorage.getItem("spotify_token_expires_at")) || 0;
 
 // PKCE Helper Functions
 function generateCodeVerifier(length = 128) {
@@ -68,7 +68,8 @@ const Spotify = {
             accessToken = data.access_token;
             localStorage.setItem("refresh_token", data.refresh_token);
             localStorage.setItem("spotify_access_token", accessToken);
-            expiresIn = data.expires_in;
+            expiresAt = Date.now() + (data.expires_in * 1000);
+            localStorage.setItem("spotify_token_expires_at", expiresAt.toString());
             return accessToken;
         } else {
             return null;
@@ -76,7 +77,19 @@ const Spotify = {
     },
 
     async getAccessToken() {
-        if (accessToken) return accessToken;
+        // Check if we have a valid token that's not expired
+        if (accessToken && Date.now() < expiresAt) {
+            return accessToken;
+        }
+
+        // Try to refresh the token if we have a refresh token
+        const refreshToken = localStorage.getItem("refresh_token");
+        if (refreshToken) {
+            const newToken = await refreshAccessToken();
+            if (newToken) {
+                return newToken;
+            }
+        }
 
         const params = new URLSearchParams(window.location.search);
         const code = params.get("code");
@@ -100,17 +113,26 @@ const Spotify = {
         const searchUrl = `https://api.spotify.com/v1/search?type=track&q=${encodeURIComponent(term)}`;
 
         let response = await fetch(searchUrl, {
-            headers: { Authorization: `Bearer ${token}` }, 
+            headers: { Authorization: `Bearer ${token}` },
         });
 
         if (response.status === 401) {
-            token = await this.getAccessToken();
-
-            if (token) {
-                response = await fetch(searchUrl, {
-                    headers: { Authorization: `Bearer ${token}` }, 
-                });
+            // Token expired, try to refresh it
+            const refreshToken = localStorage.getItem("refresh_token");
+            if (refreshToken) {
+                token = await refreshAccessToken();
+                if (token) {
+                    response = await fetch(searchUrl, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                } else {
+                    // Refresh failed, redirect to auth
+                    await this.redirectToAuth();
+                    return [];
+                }
             } else {
+                // No refresh token, redirect to auth
+                await this.redirectToAuth();
                 return [];
             }
         }
@@ -119,11 +141,11 @@ const Spotify = {
         if (!data.tracks) return [];
 
         return data.tracks.items.map(track => ({
-            id: track.id, 
-            name: track.name, 
-            artist: track.artists[0].name, 
-            album: track.album.name, 
-            uri: track.uri, 
+            id: track.id,
+            name: track.name,
+            artist: track.artists[0].name,
+            album: track.album.name,
+            uri: track.uri,
         }));
     }, 
 
@@ -242,6 +264,8 @@ async function refreshAccessToken() {
     const data = await response.json();
     accessToken = data.access_token;
     localStorage.setItem("spotify_access_token", accessToken);
+    expiresAt = Date.now() + (data.expires_in * 1000);
+    localStorage.setItem("spotify_token_expires_at", expiresAt.toString());
     return data.access_token;
 }
 

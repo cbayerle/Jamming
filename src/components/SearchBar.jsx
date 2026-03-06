@@ -7,7 +7,7 @@ function SearchBar(props) {
     }
 
     return(
-        <div>
+        <div className={styles.searchBarContainer}>
             <input placeholder="Search Spotify for a song or artist" className={styles.searchInput} value={props.searchTerm} onChange={(e) => props.saveSearchTerm(e.target.value)}></input>
             <button onClick={runSearch}>Search Spotify</button>
         </div>
